@@ -1,0 +1,191 @@
+# Geo Enrichment Python SDK
+
+[![GitHub license](https://img.shields.io/github/license/onestepai/geo-enrichment-sdk)](LICENSE)
+
+**Turn address data into local market intelligence.**
+
+Geo Enrichment by [1step.ai](https://1step.ai) adds area-level population, household, housing and other available reference statistics to customer, order and store addresses. Use that context to find underserved markets, compare business locations, plan campaigns and understand service coverage.
+
+[Explore Geo Enrichment](https://geo-enrich.1step.ai/en/) · [Market coverage](https://geo-enrich.1step.ai/en/markets/) · [Business solutions](https://geo-enrich.1step.ai/en/solutions/) · [API documentation](https://geo-enrich.1step.ai/en/docs/)
+
+## What businesses can do
+
+| Business challenge | How Geo Enrichment helps |
+| --- | --- |
+| Customer growth | Compare customer penetration across similar areas and identify underserved neighborhoods. |
+| Marketing | Select priority campaign areas and evaluate outcomes using business data. |
+| Site selection | Compare additional population coverage across candidate stores and existing locations. |
+| Sales and service networks | Identify gaps and overlaps in territories and service coverage. |
+| CRM data enrichment | Add local context to existing address records and identify records with coarse or missing matches. |
+| Enterprise data governance | Process authorized address packages inside your own environment and keep original customer addresses local. |
+
+Area profiles describe statistical areas. Match precision, data coverage and available dimensions vary by market. Area statistics cannot establish an individual's income, age or other personal characteristics. Business decisions should also use the company's observed outcomes and operational data.
+
+## Choose your integration
+
+| Integration | Where queries run | What you need |
+| --- | --- | --- |
+| Hosted API | Geo Enrichment platform | An account, API credentials and online authorization for the market |
+| Python SDK | Your application process | This SDK, the companion runtime for local queries, and an authorized address package |
+| Self-hosted service | Your private network | The separately delivered runtime, address packages and supporting services |
+
+This repository contains the Python SDK. It can call the hosted privacy API or download, verify and activate licensed address packages. Once a supported package and runtime are installed, local queries read a signed SQLite-backed reference index without network access. Local SDK queries require no separate Knowledge Space server, Azure Search, Azure Maps or Google Maps API key.
+
+The SDK's offline engine requires a compatible companion runtime and a market that supports local reference matching. Online coverage and offline availability are distinct. Request the appropriate package and runtime through the [SDK access application](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk).
+
+## Installation
+
+Python 3.12 or later is required. Install the published version from GitHub.
+
+```sh
+python -m pip install 'git+https://github.com/onestepai/geo-enrichment-sdk.git@v0.1.2'
+python -m pip show geo-kyc-sdk
+```
+
+Or download `geo_kyc_sdk-0.1.2-py3-none-any.whl` from [releases](https://github.com/onestepai/geo-enrichment-sdk/releases) and install the local file.
+
+```sh
+python -m pip install ./geo_kyc_sdk-0.1.2-py3-none-any.whl
+```
+
+The distribution name `geo-kyc-sdk`, Python module `geo_kyc_sdk` and CLI command `geo-kyc-sdk` remain stable for compatibility with existing integrations.
+
+## Quickstart — hosted address enrichment
+
+Create an account and obtain API credentials from the [Geo Enrichment console](https://geo-enrich.1step.ai/console). Enable the market you want to query. Use the service endpoint below and provide the access key and secret access key through your application's secret manager or environment variables.
+
+```sh
+export GEO_KYC_SERVER="https://geo-enrich.1step.ai/geo-kyc-bff"
+# Set GEO_KYC_ACCESS_KEY_ID and GEO_KYC_SECRET_ACCESS_KEY securely.
+```
+
+The following example submits minimized address fields for a public UK address.
+
+```python
+import os
+
+from geo_kyc_sdk import Client, Credentials
+
+with Client(os.environ["GEO_KYC_SERVER"], Credentials.from_env()) as client:
+    profile = client.online_profile(
+        road="Downing Street",
+        postcode="SW1A 2AA",
+        city="London",
+        country="GB",
+    )
+    print(profile)
+```
+
+The SDK signs requests using the existing `X-GK-*` authentication headers. Hosted requests are subject to your account's market authorization and online usage allowance.
+
+## Quickstart — offline address enrichment
+
+### 1. Request access
+
+Apply for the [Python SDK and address packages](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk). Obtain the authorized package details, the delivery service URL, and the trusted Ed25519 publisher verification key.
+
+For in-process queries, install the approved companion runtime `onestep-geo-kyc==0.2.0` from the provided installation package. Some markets also need libpostal and its models for full-address parsing. The runtime and licensed address data are delivered separately.
+
+```sh
+python -m pip install /path/to/onestep_geo_kyc-0.2.0-py3-none-any.whl
+```
+
+### 2. Download and activate the address package
+
+Use the same platform AK/SK. Set `GEO_KYC_DELIVERY_SERVER` to the approved delivery endpoint and `GEO_KYC_PACKAGE_ID` to the exact package identifier from your authorized package list.
+
+```sh
+umask 077
+geo-kyc-sdk prepare --recipient ./recipient.key
+geo-kyc-sdk packages \
+  --server "$GEO_KYC_SERVER" \
+  --delivery-server "$GEO_KYC_DELIVERY_SERVER" --country GB
+```
+
+Register your recipient public-key fingerprint with the package provider before activating the index. Keep the recipient private key in your own environment.
+
+```sh
+geo-kyc-sdk --store ./geo-enrichment-data install "$GEO_KYC_PACKAGE_ID" \
+  --server "$GEO_KYC_SERVER" \
+  --delivery-server "$GEO_KYC_DELIVERY_SERVER" \
+  --recipient ./recipient.key --signing-key ./publisher.pub
+
+geo-kyc-sdk --store ./geo-enrichment-data status GB
+```
+
+The SDK retrieves authorized downloads directly from the delivery service, verifies the signed package and file hashes, activates index materials and switches the current local index only after successful validation.
+
+### 3. Query locally
+
+With the required files installed, disconnect from the public network and query the local index.
+
+```python
+from geo_kyc_sdk import RedactedAddress, Store
+
+gb = Store("./geo-enrichment-data").open("GB")
+address = RedactedAddress(
+    road="Downing Street",
+    postcode="SW1A 2AA",
+    city="London",
+    country="GB",
+)
+profile = gb.dimensions(address)
+print(profile.status, profile.precision, len(profile.candidate_cells))
+for dimension in profile.dimensions:
+    print(dimension.name, dimension.description)
+```
+
+Use `gb.redact(full_address)`, `gb.resolve(address)` or `gb.dimensions(address)` to run the corresponding local operation. The CLI accepts JSON through standard input to avoid placing raw addresses in process arguments.
+
+```sh
+printf '%s\n' '{"road":"Downing Street","postcode":"SW1A 2AA","city":"London","country":"GB"}' |
+  geo-kyc-sdk --store ./geo-enrichment-data dimensions GB
+```
+
+The UK example uses postcode-level matching. `coarse` indicates a broader geographic match. Other supported markets may return different match precision and profile dimensions.
+
+### 4. Keep the reference data up to date
+
+```sh
+geo-kyc-sdk --store ./geo-enrichment-data update GB \
+  --server "$GEO_KYC_SERVER" \
+  --delivery-server "$GEO_KYC_DELIVERY_SERVER" \
+  --recipient ./recipient.key --signing-key ./publisher.pub
+```
+
+Existing query instances continue reading the previous index version while new instances open the verified current version. For approved packages distributed into an air-gapped environment, the SDK also supports `install-local` and `apply-delta-local` with a matching signed package, publisher key and index key.
+
+See the [complete SDK guide](https://geo-enrich.1step.ai/en/docs/sdk/) and [self-hosted service guide](https://geo-enrich.1step.ai/en/docs/self-hosted/) for details.
+
+## Upgrading an existing installation
+
+Version 0.1.1 introduced the Geo Enrichment product name. Version 0.1.2 also accepts HTTPS gateway base paths such as `/geo-kyc-bff` while signing the original API contract path. Existing root-level service URLs remain supported.
+
+The distribution name, imports, CLI arguments, configuration variables, public classes, signature format, runtime dependency and local store format remain compatible. Existing AK/SK credentials and already activated packages can continue to be used.
+
+## Security and data handling
+
+- Keep the secret access key and activation recipient private key outside source control. Use a secret manager or a permission-restricted credentials file.
+- Downloads use temporary object URLs scoped to authorized packages. Package signatures and checksums are validated before activation.
+- The SDK's local query path processes addresses in memory and reads local reference data. Local queries do not consume the platform's online query allowance.
+- A local reference package contains licensed area statistics and supporting address-index data. Its permitted use and update terms follow the relevant package agreement.
+- HTTPS certificate validation remains enabled for the platform and download endpoints.
+
+## Development and tests
+
+```sh
+python -m pip install -e '.[test]'
+python -m pytest -q
+```
+
+The public test suite uses generated test credentials and synthetic signed packages. Offline integration tests require the separately provided compatible runtime and are skipped when it is not installed. With the runtime available, the suite verifies signed requests, independent delivery endpoints, package activation, offline lookups, downloads and updates.
+
+## License
+
+The SDK source in this repository is licensed under the [Apache License 2.0](LICENSE). The separately delivered companion runtime, hosted service and reference data are subject to their own terms.
+
+## Contact
+
+For commercial enquiries, market coverage, reference data or enterprise deployment support, contact [info@1step.ai](mailto:info@1step.ai).
+
+Copyright © 2026 1step.ai.
