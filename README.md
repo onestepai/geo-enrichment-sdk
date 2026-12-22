@@ -31,21 +31,21 @@ Area profiles describe statistical areas. Match precision, data coverage and ava
 
 This repository contains the Python SDK. It can call the hosted privacy API or download, verify and activate licensed address packages. Once a supported package and runtime are installed, local queries read a signed SQLite-backed reference index without network access. Local SDK queries require no separate Knowledge Space server, Azure Search, Azure Maps or Google Maps API key.
 
-The SDK's offline engine requires a compatible companion runtime and a market that supports local reference matching. Online coverage and offline availability are distinct. Request the appropriate package and runtime through the [SDK access application](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk).
+The SDK supports local processing for 42 published market packages with companion runtime 0.2.1. In 22 markets it uses local address indexes, including full addresses processed privately when matching requires a civic number. The other 20 use a statistical grid and accept your own WGS84 coordinates or an enterprise geocoder that runs within your network. Request runtime and licensed package access through the [SDK access application](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk).
 
 ## Installation
 
 Python 3.12 or later is required. Install the published version from GitHub.
 
 ```sh
-python -m pip install 'git+https://github.com/onestepai/geo-enrichment-sdk.git@v0.1.2'
+python -m pip install 'git+https://github.com/onestepai/geo-enrichment-sdk.git@v0.1.3'
 python -m pip show geo-kyc-sdk
 ```
 
-Or download `geo_kyc_sdk-0.1.2-py3-none-any.whl` from [releases](https://github.com/onestepai/geo-enrichment-sdk/releases) and install the local file.
+Or download `geo_kyc_sdk-0.1.3-py3-none-any.whl` from [releases](https://github.com/onestepai/geo-enrichment-sdk/releases) and install the local file.
 
 ```sh
-python -m pip install ./geo_kyc_sdk-0.1.2-py3-none-any.whl
+python -m pip install ./geo_kyc_sdk-0.1.3-py3-none-any.whl
 ```
 
 The distribution name `geo-kyc-sdk`, Python module `geo_kyc_sdk` and CLI command `geo-kyc-sdk` remain stable for compatibility with existing integrations.
@@ -84,10 +84,10 @@ The SDK signs requests using the existing `X-GK-*` authentication headers. Hoste
 
 Apply for the [Python SDK and address packages](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk). Obtain the authorized package details, the delivery service URL, and the trusted Ed25519 publisher verification key.
 
-For in-process queries, install the approved companion runtime `onestep-geo-kyc==0.2.0` from the provided installation package. Some markets also need libpostal and its models for full-address parsing. The runtime and licensed address data are delivered separately.
+For in-process queries, install the approved companion runtime `onestep-geo-kyc==0.2.1` from the provided installation package. Some markets also need libpostal and its models for full-address parsing. The runtime and licensed address data are delivered separately.
 
 ```sh
-python -m pip install /path/to/onestep_geo_kyc-0.2.0-py3-none-any.whl
+python -m pip install /path/to/onestep_geo_kyc-0.2.1-py3-none-any.whl
 ```
 
 ### 2. Download and activate the address package
@@ -102,7 +102,7 @@ geo-kyc-sdk packages \
   --delivery-server "$GEO_KYC_DELIVERY_SERVER" --country GB
 ```
 
-Register your recipient public-key fingerprint with the package provider before activating the index. Keep the recipient private key in your own environment.
+Keep the recipient private key on your own maintenance system. Authorized self-service releases activate using the same platform AK/SK. Existing contracts that specify a recipient fingerprint continue to require the corresponding key.
 
 ```sh
 geo-kyc-sdk --store ./geo-enrichment-data install "$GEO_KYC_PACKAGE_ID" \
@@ -144,6 +144,24 @@ printf '%s\n' '{"road":"Downing Street","postcode":"SW1A 2AA","city":"London","c
 
 The UK example uses postcode-level matching. `coarse` indicates a broader geographic match. Other supported markets may return different match precision and profile dimensions.
 
+### Local coordinates and enterprise geocoding
+
+For coordinate-grid markets, read a profile using a coordinate that your organization already has. You can also pass an in-house geocoder callback that receives a validated `RedactedAddress` and returns `(latitude, longitude)` or `None`. The SDK resolves the coordinates against your signed local statistical grid without calling any external map API.
+
+```python
+de = Store("./geo-enrichment-data").open("DE")
+profile = de.dimensions_at(48.1374, 11.5755)
+address = RedactedAddress("Marienplatz", "80331", "München", "DE")
+profile = de.dimensions(address, geocoder=my_enterprise_geocoder)
+```
+
+```sh
+printf '%s\n' '{"latitude":48.1374,"longitude":11.5755}' | \
+  geo-kyc-sdk --store ./geo-enrichment-data dimensions-at DE
+```
+
+Returned profiles contain statistical area information and candidate grid identifiers. They do not include the supplied coordinate or the source address.
+
 ### 4. Keep the reference data up to date
 
 ```sh
@@ -159,9 +177,9 @@ See the [complete SDK guide](https://geo-enrich.1step.ai/en/docs/sdk/) and [self
 
 ## Upgrading an existing installation
 
-Version 0.1.1 introduced the Geo Enrichment product name. Version 0.1.2 also accepts HTTPS gateway base paths such as `/geo-kyc-bff` while signing the original API contract path. Existing root-level service URLs remain supported.
+Version 0.1.3 adds self-service package activation and the 42-market local query catalog, including coordinate-grid queries. Existing HTTPS gateway base paths such as `/geo-kyc-bff` and the original signed API paths remain supported.
 
-The distribution name, imports, CLI arguments, configuration variables, public classes, signature format, runtime dependency and local store format remain compatible. Existing AK/SK credentials and already activated packages can continue to be used.
+The distribution name, imports, CLI arguments, configuration variables, public classes, signature format and local store format remain compatible. Existing AK/SK credentials and already activated packages can continue to be used. Install companion runtime 0.2.1 for the complete local market coverage.
 
 ## Security and data handling
 

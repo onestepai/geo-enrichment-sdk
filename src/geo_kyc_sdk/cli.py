@@ -34,6 +34,19 @@ def _input():
     raise GeoKycError("Provide an address object or the four redacted fields as JSON on stdin")
 
 
+def _coordinates():
+    try:
+        raw = sys.stdin.buffer.read(16385)
+        if len(raw) > 16384:
+            raise ValueError()
+        data = json.loads(raw)
+        if set(data) == {"latitude", "longitude"} and all(type(value) in (int, float) for value in data.values()):
+            return data["latitude"], data["longitude"]
+    except (ValueError, TypeError, AttributeError, RecursionError):
+        pass
+    raise GeoKycError("Provide latitude and longitude as JSON numbers on stdin")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Geo Enrichment Python SDK: signed package delivery and local address enrichment")
     parser.add_argument("--store", default=os.getenv("GEO_KYC_SDK_STORE", "~/.geo-kyc-sdk"))
@@ -58,7 +71,7 @@ def main():
         local.add_argument("--package-dir", required=True)
         local.add_argument("--signing-key", required=True)
         local.add_argument("--index-key", required=True)
-    for name in ("status", "redact", "resolve", "dimensions"):
+    for name in ("status", "redact", "resolve", "dimensions", "resolve-at", "dimensions-at"):
         query = commands.add_parser(name)
         query.add_argument("country")
     args = parser.parse_args()
@@ -87,6 +100,9 @@ def main():
             _print(store.installed(args.country))
         else:
             engine = store.open(args.country)
+            if args.command in {"resolve-at", "dimensions-at"}:
+                _print(getattr(engine, args.command.replace("-", "_"))(*_coordinates()))
+                return
             address = _input()
             if args.command == "redact" and not isinstance(address, str):
                 raise GeoKycError("Redaction expects an address string in the JSON object")
