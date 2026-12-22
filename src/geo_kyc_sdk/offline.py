@@ -210,8 +210,8 @@ class LocalGeoKyc:
                 self._cell_from_wgs84 = cell_from_wgs84
         except (ImportError, AttributeError):
             raise RuntimeUnavailable("Install the compatible Geo KYC runtime and country strategy") from None
-        if onestep_geo_kyc.__version__ not in {"0.2.0", "0.2.1"}:
-            raise RuntimeUnavailable("Install the supported Geo Enrichment runtime 0.2.1 or a compatible 0.2.0 build")
+        if onestep_geo_kyc.__version__ not in {"0.2.0", "0.2.1", "0.2.2"}:
+            raise RuntimeUnavailable("Install the supported Geo Enrichment runtime 0.2.2 or a compatible 0.2.0/0.2.1 build")
         material = private_file(directory / "index.key", 1024)
         validate_index_key(material)
         # Settings.from_env loads service credentials and endpoints. A fresh
