@@ -20,6 +20,7 @@ Repository = "https://github.com/onestepai/geo-enrichment-sdk"
 Issues = "https://github.com/onestepai/geo-enrichment-sdk/issues"
 
 [project.optional-dependencies]
+analysis = ["pyproj>=3.7,<4"]
 runtime = ["onestep-geo-kyc==0.2.2"]
 test = ["pytest>=8,<10"]
 

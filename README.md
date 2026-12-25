@@ -175,6 +175,30 @@ Existing query instances continue reading the previous index version while new i
 
 See the [complete SDK guide](https://geo-enrich.1step.ai/en/docs/sdk/) and [self-hosted service guide](https://geo-enrich.1step.ai/en/docs/self-hosted/) for details.
 
+## Signed offline grid analysis
+
+The source SDK can open a separately approved, signed analysis package and query 1 km area profiles without network access. The optional `analysis` extra enables local WGS84 coordinate lookup. Install it from the source repository's `main` branch.
+
+```sh
+python -m pip install 'geo-kyc-sdk[analysis] @ git+https://github.com/onestepai/geo-enrichment-sdk.git@main'
+```
+
+Obtain the package and the trusted publisher public key through your approved delivery channel. The SDK checks the package signature, market, file hashes and expiry.
+
+```python
+from geo_kyc_sdk import AnalysisPackage, SigningKey
+
+key = SigningKey.from_file("./analysis-publisher.pub")
+analysis = AnalysisPackage.open("./hong-kong-analysis", key, market="HK")
+cell = AnalysisPackage.cell_at(22.319, 114.168)
+layers = analysis.profile(**cell)
+sources = analysis.manifest["sources"]
+```
+
+The supported layers depend on the package. A Hong Kong pilot package can include WorldPop population estimates, Overture merchant category counts and GHSL building volume. Missing cells return `None`. Source versions and the expiration date are available in the manifest.
+
+When area context is enabled for your hosted endpoint, market and API key, pass `analysis_cell=cell` to `Client.online_profile()`. The SDK calculates the grid cell locally and submits the cell with the usual minimized address fields. The `area_context` describes the supplied area, and the existing address fields report the address match and its precision.
+
 ## Upgrading an existing installation
 
 Version 0.1.4 retains the SDK 0.1.3 self-service activation and 42-market local query catalog. The companion runtime 0.2.2 corrects the Australian full-address parser when the suburb and state appear after the street, and preserves combined Polish civic numbers such as 26/28 for exact matching. Existing HTTPS gateway base paths such as `/geo-kyc-bff` and the original signed API paths remain supported.

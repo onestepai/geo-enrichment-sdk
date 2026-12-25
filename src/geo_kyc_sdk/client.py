@@ -137,10 +137,15 @@ class Client:
                           query=urlencode({"country": market, "from_version": version}))
 
     def online_profile(self, *, road: str, postcode: str, city: str, country: str,
-                       allow_coarse: bool = True, idempotency_key: str | None = None) -> dict:
+                       allow_coarse: bool = True, idempotency_key: str | None = None,
+                       analysis_cell: dict[str, int] | None = None) -> dict:
+        body = {"redacted_address": {"road": road, "postcode": postcode,
+                                     "city": city, "country": country_code(country)},
+                "allow_coarse": allow_coarse}
+        if analysis_cell is not None:
+            body["analysis_cell"] = analysis_cell
         return self._json("POST", "/v1/address/dimensions/redacted",
-                          body={"redacted_address": {"road": road, "postcode": postcode,
-                                "city": city, "country": country_code(country)}, "allow_coarse": allow_coarse},
+                          body=body,
                           headers={"X-Idempotency-Key": idempotency_key} if idempotency_key else None)
 
     def _object_url(self, package_id: str, filename: str) -> str:
