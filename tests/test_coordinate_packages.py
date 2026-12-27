@@ -63,12 +63,16 @@ def make_grid_package(directory, country, lat, lon, *, ambiguous=False):
 
 
 def test_coordinate_and_address_market_coverage():
-    assert len(REFERENCE_MARKETS) == 22
-    assert len(GRID_MARKETS) == 20
+    assert len(REFERENCE_MARKETS) == 24
+    assert {"IS", "UY"} <= REFERENCE_MARKETS.keys()
+    assert len(GRID_MARKETS) == 23
     assert not (REFERENCE_MARKETS.keys() & GRID_MARKETS.keys())
 
 
-@pytest.mark.parametrize("country,latitude,longitude", [("CY",35.17,33.36),("US",40.71,-74.0)])
+@pytest.mark.parametrize("country,latitude,longitude", [
+    ("CY", 35.17, 33.36), ("US", 40.71, -74.0), ("EC", -0.2200, -78.5125),
+    ("KE", -1.2864, 36.8172), ("RS", 44.8125, 20.4573),
+])
 def test_coordinate_query_without_network(tmp_path, country, latitude, longitude):
     publisher, cell = make_grid_package(tmp_path/"signed", country, latitude, longitude)
     key = tmp_path/"index.key"

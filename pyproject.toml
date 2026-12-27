@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geo-kyc-sdk"
-version = "0.1.4"
+version = "0.1.5"
 description = "Geo Enrichment signed address-package delivery, index activation and local address enrichment"
 readme = "README.md"
 requires-python = ">=3.12"
