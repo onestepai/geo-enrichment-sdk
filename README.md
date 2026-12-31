@@ -1,22 +1,22 @@
-# Geo Enrichment Python SDK
+# GeoTraits by 1step.ai — Python SDK
 
 [![GitHub license](https://img.shields.io/github/license/onestepai/geo-enrichment-sdk)](LICENSE)
 
-**Turn address data into local market intelligence.**
+**Privacy-preserving address enrichment with a hosted API and offline Python SDK.**
 
-Geo Enrichment by [1step.ai](https://1step.ai) adds area-level population, household, housing and other available reference statistics to customer, order and store addresses. Use that context to find underserved markets, compare business locations, plan campaigns and understand service coverage.
+GeoTraits by [1step.ai](https://1step.ai) adds area-level population, household and housing statistics to customer, order and store addresses. Use the Python SDK for CRM batch enrichment, location intelligence and business analysis. With a compatible runtime and authorized market packages, addresses can be redacted, matched and enriched entirely inside your enterprise network.
 
-[Explore Geo Enrichment](https://geo-enrich.1step.ai/en/) · [Market coverage](https://geo-enrich.1step.ai/en/markets/) · [Business solutions](https://geo-enrich.1step.ai/en/solutions/) · [API documentation](https://geo-enrich.1step.ai/en/docs/)
+[Explore GeoTraits](https://geo-enrich.1step.ai/en.html) · [Market coverage](https://geo-enrich.1step.ai/en-markets.html) · [Business solutions](https://geo-enrich.1step.ai/en-solutions.html) · [API documentation](https://geo-enrich.1step.ai/en-docs.html)
 
 ## What businesses can do
 
-| Business challenge | How Geo Enrichment helps |
+| Business challenge | How GeoTraits helps |
 | --- | --- |
 | Customer growth | Compare customer penetration across similar areas and identify underserved neighborhoods. |
-| Marketing | Select priority campaign areas and evaluate outcomes using business data. |
-| Site selection | Compare additional population coverage across candidate stores and existing locations. |
+| Area marketing | Compare orders per 1,000 households and evaluate local campaign outcomes. [Area marketing](https://geo-enrich.1step.ai/en-solutions-area-marketing.html) |
+| Retail site selection | Compare drive-time catchments and additional reach across candidate stores. [Retail site selection](https://geo-enrich.1step.ai/en-solutions-site-selection.html) |
 | Sales and service networks | Identify gaps and overlaps in territories and service coverage. |
-| CRM data enrichment | Add local context to existing address records and identify records with coarse or missing matches. |
+| CRM address enrichment | Add neighborhood data to CRM records in batches and flag coarse or unmatched addresses. [CRM address enrichment](https://geo-enrich.1step.ai/en-solutions-crm-address-enrichment.html) |
 | Enterprise data governance | Process authorized address packages inside your own environment and keep original customer addresses local. |
 
 Area profiles describe statistical areas. Match precision, data coverage and available dimensions vary by market. Area statistics cannot establish an individual's income, age or other personal characteristics. Business decisions should also use the company's observed outcomes and operational data.
@@ -25,13 +25,13 @@ Area profiles describe statistical areas. Match precision, data coverage and ava
 
 | Integration | Where queries run | What you need |
 | --- | --- | --- |
-| Hosted API | Geo Enrichment platform | An account, API credentials and online authorization for the market |
+| Hosted API | GeoTraits platform | An account, API credentials and online authorization for the market |
 | Python SDK | Your application process | This SDK, the companion runtime for local queries, and an authorized address package |
 | Self-hosted service | Your private network | The separately delivered runtime, address packages and supporting services |
 
 This repository contains the Python SDK. It can call the hosted privacy API or download, verify and activate licensed address packages. Once a supported package and runtime are installed, local queries read a signed SQLite-backed reference index without network access. Local SDK queries require no separate Knowledge Space server, Azure Search, Azure Maps or Google Maps API key.
 
-The SDK defines local lookup strategies for 47 markets. In 24 markets it uses local address indexes, including full addresses processed privately when matching requires a civic number. The other 23 use statistical grids and accept your own WGS84 coordinates or an enterprise geocoder that runs within your network. Each market requires an authorized package and a compatible companion runtime. See [market coverage](https://geo-enrich.1step.ai/en/markets/) and request runtime and licensed package access through the [SDK access application](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk).
+**The hosted API covers 51 markets. SDK v0.1.5 supports offline lookup in 47 of those markets.** In 24 markets it uses local address indexes, including full addresses processed privately when matching requires a civic number. The other 23 use statistical grids and accept your own WGS84 coordinates or an enterprise geocoder that runs within your network. Each offline market requires an authorized package and a compatible companion runtime. See [market coverage](https://geo-enrich.1step.ai/en-markets.html) and request runtime and licensed package access through the [SDK access application](https://geo-enrich.1step.ai/console/billing?product=packages&access=sdk).
 
 ## Installation
 
@@ -52,7 +52,7 @@ The distribution name `geo-kyc-sdk`, Python module `geo_kyc_sdk` and CLI command
 
 ## Quickstart — hosted address enrichment
 
-Create an account and obtain API credentials from the [Geo Enrichment console](https://geo-enrich.1step.ai/console). Enable the market you want to query. Use the service endpoint below and provide the access key and secret access key through your application's secret manager or environment variables.
+Create an account and obtain API credentials from the [GeoTraits console](https://geo-enrich.1step.ai/console). Enable the market you want to query. Use the service endpoint below and provide the access key and secret access key through your application's secret manager or environment variables.
 
 ```sh
 export GEO_KYC_SERVER="https://geo-enrich.1step.ai/geo-kyc-bff"
